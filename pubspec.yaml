@@ -1,0 +1,43 @@
+name: stock_control
+description: "Умная система складского учёта StockControl"
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Supabase (Backend, Auth, Realtime)
+  supabase_flutter: ^2.8.0
+
+  # Сканирование штрихкодов камерой
+  mobile_scanner: ^6.0.0
+
+  # Управление состоянием (State Management)
+  flutter_riverpod: ^2.6.1
+
+  # Утилиты (форматирование дат, парсинг)
+  intl: ^0.19.0
+
+  # Выбор изображений (для накладных и фото товаров)
+  image_picker: ^1.1.2
+
+  # Генерация UUID для идемпотентности операций
+  uuid: ^4.5.0
+
+  # Иконки
+  cupertino_icons: ^1.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  # Линтер для проверки кода (требуется в практике)
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
