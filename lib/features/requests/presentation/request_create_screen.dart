@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../shared/providers/app_providers.dart';
+import '../../../core/widgets/glass_container.dart';
 
 class RequestCreateScreen extends ConsumerStatefulWidget {
   const RequestCreateScreen({super.key});
@@ -27,13 +28,11 @@ class _RequestCreateScreenState extends ConsumerState<RequestCreateScreen> {
       final user = Supabase.instance.client.auth.currentUser;
       if (user == null) return;
 
-      // 1. Создаем заявку
       final request = await Supabase.instance.client.from('requests').insert({
         'employee_id': user.id,
         'status': 'new',
       }).select().single();
 
-      // 2. Создаем позицию
       await Supabase.instance.client.from('request_items').insert({
         'request_id': request['id'],
         'product_id': _selectedProductId,
@@ -41,12 +40,12 @@ class _RequestCreateScreenState extends ConsumerState<RequestCreateScreen> {
       });
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Заявка создана!')));
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Заявка успешно создана!')));
         Navigator.pop(context);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Ошибка: $e'), backgroundColor: Colors.red));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Ошибка: $e'), backgroundColor: Colors.redAccent));
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -58,39 +57,87 @@ class _RequestCreateScreenState extends ConsumerState<RequestCreateScreen> {
     final productsAsync = ref.watch(productsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Новая заявка на материалы')),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          children: [
-            productsAsync.when(
-              loading: () => const CircularProgressIndicator(),
-              error: (e, s) => Text('Ошибка: $e'),
-              data: (products) => DropdownButtonFormField<String>(
-                decoration: const InputDecoration(labelText: 'Выберите товар', border: OutlineInputBorder()),
-                items: products.map((p) => DropdownMenuItem(
-                  value: p.id,
-                  child: Text(p.name),
-                )).toList(),
-                onChanged: (val) => setState(() => _selectedProductId = val),
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(
+        title: const Text('Новая заявка', style: TextStyle(color: Colors.white)),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.white),
+      ),
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 500),
+            child: GlassContainer(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Выберите материалы для заявки',
+                    style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 24),
+
+                  productsAsync.when(
+                    loading: () => const Center(child: CircularProgressIndicator()),
+                    error: (e, s) => Text('Ошибка загрузки: $e', style: const TextStyle(color: Colors.redAccent)),
+                    data: (products) => DropdownButtonFormField<String>(
+                      dropdownColor: const Color(0xFF1E293B), // Темный цвет для выпадающего списка
+                      decoration: InputDecoration(
+                        labelText: 'Товар',
+                        labelStyle: const TextStyle(color: Colors.white70),
+                        filled: true,
+                        fillColor: Colors.black26,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                      ),
+                      style: const TextStyle(color: Colors.white),
+                      icon: const Icon(Icons.arrow_drop_down, color: Colors.white70),
+                      items: products.map((p) => DropdownMenuItem(
+                        value: p.id,
+                        child: Text(p.name, overflow: TextOverflow.ellipsis),
+                      )).toList(),
+                      onChanged: (val) => setState(() => _selectedProductId = val),
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  TextField(
+                    controller: _qtyController,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    style: const TextStyle(color: Colors.white),
+                    decoration: InputDecoration(
+                      labelText: 'Количество',
+                      labelStyle: const TextStyle(color: Colors.white70),
+                      filled: true,
+                      fillColor: Colors.black26,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                    ),
+                  ),
+
+                  const SizedBox(height: 32),
+
+                  SizedBox(
+                    height: 50,
+                    child: FilledButton(
+                      onPressed: _isLoading ? null : _submit,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.blueAccent,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      child: _isLoading
+                          ? const SizedBox(height: 24, width: 24, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                          : const Text('Отправить заявку', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _qtyController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Количество', border: OutlineInputBorder()),
-            ),
-            const Spacer(),
-            SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: FilledButton(
-                onPressed: _isLoading ? null : _submit,
-                child: _isLoading ? const CircularProgressIndicator() : const Text('Отправить заявку'),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

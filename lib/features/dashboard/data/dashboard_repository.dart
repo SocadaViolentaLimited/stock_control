@@ -4,33 +4,46 @@ class DashboardRepository {
   final SupabaseClient _client = Supabase.instance.client;
 
   Future<Map<String, dynamic>> getDashboardStats() async {
-    // 1. Считаем общую стоимость и количество позиций
-    // (цены доступны только manager/purchaser благодаря RLS)
-    final costs = await _client
-        .from('stock_balances')
-        .select('quantity, product_costs(purchase_price)');
-
-    double totalValue = 0;
-    int totalPositions = 0;
-    for (var row in costs) {
-      final qty = (row['quantity'] ?? 0).toDouble();
-      final price = (row['product_costs']?['purchase_price'] ?? 0).toDouble();
-      totalValue += qty * price;
-      totalPositions++;
-    }
-
-    // 2. Считаем дефицит (остаток <= минимума, но > 0) и нулевые остатки
+    // 1. Получаем остатки (для подсчета позиций и дефицита)
     final balances = await _client
         .from('stock_balances')
-        .select('quantity, products(min_stock)');
+        .select('product_id, quantity, products(min_stock)');
 
+    int totalPositions = balances.length;
     int deficitCount = 0;
     int zeroCount = 0;
+
+    // Создаем Map для быстрого поиска остатков по ID товара
+    Map<String, double> quantities = {};
+
     for (var row in balances) {
+      final productId = row['product_id'];
       final qty = (row['quantity'] ?? 0).toDouble();
       final minStock = (row['products']?['min_stock'] ?? 0).toDouble();
+
+      quantities[productId] = (quantities[productId] ?? 0) + qty;
+
       if (qty == 0) zeroCount++;
       if (qty <= minStock && qty > 0) deficitCount++;
+    }
+
+    // 2. Считаем общую стоимость
+    double totalValue = 0;
+    try {
+      // Запрашиваем цены отдельно (доступно только manager и purchaser)
+      final costs = await _client.from('product_costs').select('product_id, purchase_price');
+
+      for (var cost in costs) {
+        final productId = cost['product_id'];
+        final price = (cost['purchase_price'] ?? 0).toDouble();
+        final qty = quantities[productId] ?? 0;
+
+        totalValue += qty * price;
+      }
+    } catch (e) {
+      // Если у пользователя нет прав (например, он employee),
+      // RLS заблокирует чтение product_costs, и мы просто оставим стоимость 0.
+      print('Нет доступа к ценам: $e');
     }
 
     // 3. Последние операции

@@ -19,9 +19,10 @@ class AuthRepository {
     final user = _client.auth.currentUser;
     if (user == null) return null;
 
+    // Запрашиваем профиль вместе с доступами к складам и названиями складов
     final data = await _client
         .from('profiles')
-        .select()
+        .select('*, warehouse_access(warehouse_id, warehouses(name))')
         .eq('id', user.id)
         .maybeSingle();
 
