@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../../shared/providers/app_providers.dart';
 import '../../../core/widgets/glass_container.dart';
 import 'barcode_scanner_screen.dart';
@@ -15,6 +16,36 @@ class CatalogScreen extends ConsumerStatefulWidget {
 class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   String _searchQuery = '';
   String _sortBy = 'name_asc';
+
+  // ИСПРАВЛЕНО: Тип FaIconData вместо IconData
+  FaIconData _getIconForProduct(String name) {
+    final n = name.toLowerCase();
+    if (n.contains('ноутбук')) return FontAwesomeIcons.laptop;
+    if (n.contains('монитор')) return FontAwesomeIcons.desktop;
+    if (n.contains('клавиатура')) return FontAwesomeIcons.keyboard;
+    if (n.contains('мышка') || n.contains('мышь')) return FontAwesomeIcons.computerMouse;
+    if (n.contains('кирпич') || n.contains('цемент') || n.contains('гипсокартон') || n.contains('песок')) return FontAwesomeIcons.trowel;
+    if (n.contains('дрель')) return FontAwesomeIcons.screwdriverWrench;
+    if (n.contains('отвертка')) return FontAwesomeIcons.screwdriver;
+    if (n.contains('рулетка') || n.contains('уровень')) return FontAwesomeIcons.rulerCombined;
+    if (n.contains('бумага')) return FontAwesomeIcons.fileLines;
+    if (n.contains('ручка')) return FontAwesomeIcons.pen;
+    if (n.contains('папка')) return FontAwesomeIcons.folder;
+    if (n.contains('перчатки')) return FontAwesomeIcons.mitten;
+    if (n.contains('ведро')) return FontAwesomeIcons.bucket;
+    if (n.contains('мешки')) return FontAwesomeIcons.trash;
+    if (n.contains('средство')) return FontAwesomeIcons.sprayCanSparkles;
+    return FontAwesomeIcons.box;
+  }
+
+  Color _getColorForProduct(String name) {
+    final n = name.toLowerCase();
+    if (n.contains('ноутбук') || n.contains('монитор') || n.contains('клавиатура') || n.contains('мышка')) return Colors.blueAccent;
+    if (n.contains('кирпич') || n.contains('цемент') || n.contains('песок')) return Colors.orangeAccent;
+    if (n.contains('дрель') || n.contains('отвертка')) return Colors.yellowAccent;
+    if (n.contains('бумага') || n.contains('ручка') || n.contains('папка')) return Colors.purpleAccent;
+    return Colors.greenAccent;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -104,17 +135,26 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                     itemCount: filtered.length,
                     itemBuilder: (context, index) {
                       final product = filtered[index];
+                      final itemColor = _getColorForProduct(product.name);
+
                       return GlassContainer(
                         margin: const EdgeInsets.only(bottom: 12),
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                         child: ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading: product.imageUrl != null
-                              ? ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.network(product.imageUrl!, width: 50, height: 50, fit: BoxFit.cover))
-                              : Container(
+                          leading: Container(
                             width: 50, height: 50,
-                            decoration: BoxDecoration(color: Colors.white12, borderRadius: BorderRadius.circular(8)),
-                            child: const Icon(Icons.inventory, color: Colors.white54),
+                            decoration: BoxDecoration(
+                              color: itemColor.withOpacity(0.15),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Center(
+                              child: FaIcon(
+                                _getIconForProduct(product.name),
+                                color: itemColor,
+                                size: 24,
+                              ),
+                            ),
                           ),
                           title: Text(product.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                           subtitle: Text('Артикул: ${product.sku}', style: const TextStyle(color: Colors.white54)),

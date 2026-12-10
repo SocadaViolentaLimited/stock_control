@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../../shared/providers/app_providers.dart';
 import '../../../core/widgets/glass_container.dart';
 import 'purchase_create_screen.dart';
+import 'recommendations_screen.dart'; // Импорт экрана рекомендаций
 
 class PurchaseListScreen extends ConsumerWidget {
   const PurchaseListScreen({super.key});
@@ -20,6 +21,20 @@ class PurchaseListScreen extends ConsumerWidget {
         title: const Text('Закупки', style: TextStyle(color: Colors.white)),
         backgroundColor: Colors.transparent,
         elevation: 0,
+        actions: [
+          // Кнопка Рекомендаций (желтая лампочка)
+          if (canCreate)
+            IconButton(
+              icon: const Icon(Icons.lightbulb, color: Colors.amber),
+              tooltip: 'Рекомендации по закупкам',
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const RecommendationsScreen()),
+                );
+              },
+            ),
+        ],
       ),
       floatingActionButton: canCreate
           ? FloatingActionButton.extended(

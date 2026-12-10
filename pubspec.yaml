@@ -40,7 +40,10 @@ dependencies:
   # Web-библиотека (для скачивания файлов в браузере)
   web: ^1.1.0
 
-  # Иконки
+  # Иконки FontAwesome (для красивого каталога)
+  font_awesome_flutter: ^11.0.0
+
+  # Иконки Material
   cupertino_icons: ^1.0.8
 
 dev_dependencies:
